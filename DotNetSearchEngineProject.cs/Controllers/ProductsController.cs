@@ -1,6 +1,7 @@
 using DotNetSearchEngineProject.cs.Models;
 using DotNetSearchEngineProject.cs.Services;
 using Microsoft.AspNetCore.Mvc;
+using static Elastic.Esql.InferenceEndpoints;
 
 namespace DotNetSearchEngineProject.cs.Controllers
 {
@@ -9,10 +10,13 @@ namespace DotNetSearchEngineProject.cs.Controllers
     public class ProductsController : ControllerBase
     {
         private readonly IProductService _service;
+        private readonly ElasticService _elasticService;
 
-        public ProductsController(IProductService service)
+
+        public ProductsController(IProductService service, ElasticService elasticService)
         {
             _service = service;
+            _elasticService = elasticService;
         }
 
         [HttpGet]
@@ -50,6 +54,20 @@ namespace DotNetSearchEngineProject.cs.Controllers
             var deleted = await _service.Delete(id);
             if (!deleted) return NotFound();
             return NoContent();
+        }
+        [HttpGet("elastic")]
+        public async Task<IActionResult> GetAllFromElastic()
+        {
+            var data = await _elasticService.GetAll();
+            return Ok(data);
+        }
+
+        // GET: api/products/search?q=laptop
+        [HttpGet("search")]
+        public async Task<IActionResult> Search(string q)
+        {
+            var result = await _elasticService.Search(q);
+            return Ok(result);
         }
     }
 }

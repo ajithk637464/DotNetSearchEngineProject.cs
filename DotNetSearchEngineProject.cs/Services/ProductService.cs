@@ -1,5 +1,7 @@
 ﻿using DotNetSearchEngineProject.cs.Models;
 using DotNetSearchEngineProject.cs.Repositories;
+using Microsoft.AspNetCore.Http.HttpResults;
+using static Elastic.Esql.InferenceEndpoints;
 
 namespace DotNetSearchEngineProject.cs.Services
 {
@@ -14,10 +16,12 @@ namespace DotNetSearchEngineProject.cs.Services
     public class ProductService : IProductService
     {
         private readonly IProductRepository _repo;
+        private readonly ElasticService _elastic;
 
-        public ProductService(IProductRepository repo)
+        public ProductService(IProductRepository repo, ElasticService elastic)
         {
             _repo = repo;
+            _elastic = elastic;
         }
 
         public async Task<List<Product>> GetAll()
@@ -32,7 +36,9 @@ namespace DotNetSearchEngineProject.cs.Services
 
         public async Task<Product> Create(Product product)
         {
-            return await _repo.Add(product);
+            var addProduct =  await _repo.Add(product);
+            await _elastic.IndexProduct(addProduct);
+            return addProduct;
         }
 
         public async Task<bool> Update(int id, Product product)
